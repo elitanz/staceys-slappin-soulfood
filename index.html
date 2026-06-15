@@ -478,7 +478,7 @@
 
   /* ---- Shared cursor state (drives hero peas + glow) ---- */
   let tmx=0, tmy=0, mouseX=innerWidth/2, mouseY=innerHeight/2, heroVisible=true;
-  addEventListener('mousemove', e=>{
+  addEventListener('pointermove', e=>{
     tmx=e.clientX/innerWidth-.5; tmy=e.clientY/innerHeight-.5;
     mouseX=e.clientX; mouseY=e.clientY;
   }, {passive:true});
@@ -559,7 +559,7 @@
   if(!reduce){frame();addEventListener('scroll',tick,{passive:true});addEventListener('resize',()=>{vh=innerHeight;tick();},{passive:true});}
 
   /* ---- Live 3D black-eyed-pea field in the hero (desktop only, after first paint) ---- */
-  if(isDesktop && !reduce){
+  if(!reduce){
     requestIdleCallback ? requestIdleCallback(initPeas) : setTimeout(initPeas,300);
   }
   async function initPeas(){
@@ -571,8 +571,9 @@
     catch(err){ console.warn('three load failed',err); return; }
 
     const canvas=document.getElementById('pea-canvas');
+    const coarse=matchMedia('(pointer:coarse)').matches;   // phone/tablet → lighter 3D
     const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, coarse?1.25:1.5));
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure=0.9;
@@ -600,7 +601,7 @@
     }
     // matte, buttery bean surface with the faintest sheen
     const mat=new THREE.MeshPhysicalMaterial({roughness:.72,metalness:0,clearcoat:.12,clearcoatRoughness:.7});
-    const N=40;
+    const N=coarse?24:40;
     const mesh=new THREE.InstancedMesh(geo,mat,N);
     const creams=[0xe9dcb8,0xddc99a,0xf0e6c8,0xcdb583,0xc9b07e,0xa98a55]; // buttermilk → toasted tan
     const dummy=new THREE.Object3D(); const peas=[];
@@ -662,7 +663,7 @@
   }
 
   /* ---- Warm light that trails the cursor across the hero ---- */
-  if(isDesktop && !reduce){
+  if(!reduce){
     const glow=document.getElementById('heroGlow'), hero=document.getElementById('top');
     let gx=mouseX, gy=mouseY;
     hero.addEventListener('pointerenter',()=>glow.style.opacity='1');
